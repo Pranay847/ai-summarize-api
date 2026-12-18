@@ -28,7 +28,7 @@ from .schemas import Summary
 logger = logging.getLogger("ai")
 
 TIMEOUT_S = 15.0
-MAX_TRANSPORT_RETRIES = 3   # for 429/5xx
+MAX_TRANSPORT_RETRIES = 3   # total attempts for 429/5xx
 BACKOFF_BASE_S = 0.5
 
 
@@ -52,6 +52,8 @@ def _call_with_transport_retries(provider: Provider, messages) -> ProviderRespon
             raise  # 400 etc. — retrying would be pointless and wrong
         except RetryableError as e:
             last = e
+            if attempt == MAX_TRANSPORT_RETRIES - 1:
+                break  # out of attempts: don't sleep just to give up
             sleep = BACKOFF_BASE_S * (2 ** attempt)
             logger.warning("retryable error (attempt %d): %s; backing off %.1fs",
                            attempt + 1, e, sleep)

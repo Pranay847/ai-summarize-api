@@ -141,3 +141,14 @@ def test_route_non_object_json_body_is_422_not_500(monkeypatch):
     assert resp.status_code == 422
     assert resp.get_json()["error"] == "text is required"
     assert mock.calls == 0
+
+
+def test_gives_up_after_three_attempts_without_trailing_sleep(monkeypatch):
+    mock = use_mock(monkeypatch, [503, 503, 503])
+    monkeypatch.setattr(ai_client, "BACKOFF_BASE_S", 0.5)
+    sleeps = []
+    monkeypatch.setattr(ai_client.time, "sleep", sleeps.append)
+    with pytest.raises(RetryableError):
+        ai_client.complete_summary("text")
+    assert mock.calls == 3
+    assert sleeps == [0.5, 1.0]  # backoff only between attempts

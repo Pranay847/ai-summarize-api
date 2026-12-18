@@ -54,8 +54,8 @@ Switching to Gemini or a local Ollama is one line in `.env`
 ## Reliability, precisely
 
 - **Timeout** on every provider call (15s), raised as a retryable error.
-- **Transport retries**: 429 and 5xx are retried up to 3× with exponential
-  backoff (0.5s, 1s, 2s). A **400 is never retried** — retrying a bad request
+- **Transport retries**: 429, 5xx and connection failures get up to 3
+  attempts with exponential backoff between them (0.5s, then 1s). A **400 is never retried** — retrying a bad request
   just wastes calls, so it surfaces immediately.
 - **Schema retries**: if the model returns non-JSON or the wrong shape, the
   wrapper appends a corrective instruction and retries **once**. If it's still
