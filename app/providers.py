@@ -91,13 +91,16 @@ class GeminiProvider(Provider):
         # Gemini has one system + user; fold messages into its shape.
         system = "\n".join(m["content"] for m in messages if m["role"] == "system")
         user = "\n".join(m["content"] for m in messages if m["role"] == "user")
+        # Key goes in a header, not ?key=: URLs end up in exception messages,
+        # tracebacks and proxy logs.
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent?key={self.key}"
+            f"{self.model}:generateContent"
         )
         try:
             r = requests.post(
                 url,
+                headers={"x-goog-api-key": self.key},
                 json={
                     "system_instruction": {"parts": [{"text": system}]},
                     "contents": [{"parts": [{"text": user}]}],
