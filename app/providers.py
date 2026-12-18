@@ -16,7 +16,7 @@ import requests
 
 
 class RetryableError(Exception):
-    """429 / 5xx / network timeout — safe to retry."""
+    """429 / 5xx / network timeout or connection failure — safe to retry."""
 
 
 class NonRetryableError(Exception):
@@ -68,6 +68,8 @@ class GroqProvider(Provider):
             )
         except requests.Timeout as e:
             raise RetryableError(f"timeout after {timeout}s") from e
+        except requests.ConnectionError as e:
+            raise RetryableError(f"connection failed: {type(e).__name__}") from e
         if r.status_code != 200:
             _raise_for_status(r.status_code, r.text)
         data = r.json()
@@ -110,6 +112,8 @@ class GeminiProvider(Provider):
             )
         except requests.Timeout as e:
             raise RetryableError(f"timeout after {timeout}s") from e
+        except requests.ConnectionError as e:
+            raise RetryableError(f"connection failed: {type(e).__name__}") from e
         if r.status_code != 200:
             _raise_for_status(r.status_code, r.text)
         data = r.json()
@@ -139,6 +143,8 @@ class OllamaProvider(Provider):
             )
         except requests.Timeout as e:
             raise RetryableError(f"timeout after {timeout}s") from e
+        except requests.ConnectionError as e:
+            raise RetryableError(f"connection failed: {type(e).__name__}") from e
         if r.status_code != 200:
             _raise_for_status(r.status_code, r.text)
         data = r.json()

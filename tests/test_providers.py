@@ -37,3 +37,21 @@ def test_gemini_key_sent_in_header_not_url(monkeypatch):
     assert "key=" not in seen["url"]
     assert seen["headers"]["x-goog-api-key"] == "secret-key-123"
     assert resp.prompt_tokens == 7 and resp.completion_tokens == 3
+
+
+@pytest.mark.parametrize("make", [
+    lambda: providers.GroqProvider(),
+    lambda: providers.GeminiProvider(),
+    lambda: providers.OllamaProvider(),
+])
+def test_connection_error_is_retryable_and_hides_url(monkeypatch, make):
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+
+    def boom(url, **kw):
+        raise providers.requests.ConnectionError(f"Max retries exceeded: {url}")
+
+    monkeypatch.setattr(providers.requests, "post", boom)
+    with pytest.raises(providers.RetryableError) as exc:
+        make().chat([{"role": "user", "content": "hi"}], timeout=1)
+    assert "http" not in str(exc.value)  # no URL leaked into the 503 body
